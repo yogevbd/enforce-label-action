@@ -1,0 +1,21 @@
+/.yarn/**            linguist-vendored
+/.yarn/releases/*    binary
+/.yarn/plugins/**/*  binary
+/.pnp.*              binary linguist-generated
+
+# Not needed by the action at runtime (needs only action.yml, Dockerfile, dist/)
+/.editorconfig       export-ignore
+/.github             export-ignore
+/.gitattributes      export-ignore
+/.gitignore          export-ignore
+/.yarn               export-ignore
+/.yarnrc.yml         export-ignore
+/__mocks__           export-ignore
+/babel.config.js     export-ignore
+/e2e                 export-ignore
+/jest.config.js      export-ignore
+/package.json        export-ignore
+/src                 export-ignore
+/tsconfig.json       export-ignore
+/yarn.lock           export-ignore
+/index.js           export-ignore

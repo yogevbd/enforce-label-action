@@ -1,0 +1,7 @@
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # We control this action, so the dogfood workflow may float on a branch.
+        pieterocp/enforce-label-action: ref-pin
+        "*": hash-pin

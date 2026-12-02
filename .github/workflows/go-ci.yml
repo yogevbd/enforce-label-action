@@ -1,0 +1,66 @@
+name: Go CI
+
+permissions: {}
+
+on:
+  push:
+    branches: [main, master, '[0-9]+.x']
+    paths: ['go-port/**', '.github/workflows/go-ci.yml']
+  pull_request:
+    branches: [main, master, '[0-9]+.x']
+    paths: ['go-port/**', '.github/workflows/go-ci.yml']
+
+defaults:
+  run:
+    shell: bash
+    working-directory: go-port
+
+jobs:
+  # Unit tests, build and e2e on every OS/arch the action ships binaries for.
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest      # linux/amd64
+          - ubuntu-24.04-arm   # linux/arm64
+          - macos-15-intel     # darwin/amd64
+          - macos-latest       # darwin/arm64
+          - windows-latest     # windows/amd64
+          - windows-11-arm     # windows/arm64
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go-port/go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Vet
+        run: go vet ./...
+      - name: Unit tests
+        run: go test ./...
+      - name: Build all targets
+        run: scripts/build.sh
+      - name: End-to-end test the binary for this platform
+        run: e2e/run.sh
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go-port/go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - name: go mod tidy is clean
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum

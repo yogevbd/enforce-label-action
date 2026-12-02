@@ -2,10 +2,12 @@
   "name": "enforce-label-action",
   "version": "1.0.0",
   "description": "Enforce PR labels for Github Actions",
-  "main": "lib/main.js",
+  "main": "dist/main.js",
   "scripts": {
-    "build": "tsc",
-    "format": "prettier --write src/*.ts"
+    "buildForAction": "esbuild --bundle src/main.ts --outdir=dist --minify --platform=node",
+    "format": "prettier --write src/*.ts",
+    "lintCi": "prettier -c src/*.ts",
+    "test": "jest"
   },
   "repository": {
     "type": "git",
@@ -20,12 +22,22 @@
   "author": "Yogev Ben David <yogev132@gmail.com>",
   "license": "MIT",
   "dependencies": {
-    "@actions/github": "^4.0.0",
-    "@actions/core": "^1.2.6"
+    "@actions/core": "^3.0.1",
+    "@actions/github": "^9.1.1"
   },
   "devDependencies": {
-    "prettier": "^2.1.2",
+    "@babel/core": "^7.27.1",
+    "@babel/preset-env": "^7.27.2",
+    "@babel/preset-typescript": "^7.27.1",
+    "@jest/globals": "^30.4",
     "@types/node": "^14.14.2",
-    "typescript": "^4.0.3"
-  }
+    "babel-jest": "^30.4",
+    "esbuild": "^0.25.9",
+    "esbuild-plugin-tsc": "^0.5.0",
+    "jest": "^30.4",
+    "prettier": "^2.1.2",
+    "ts-jest": "^29.4.9",
+    "typescript": "^5.8.3"
+  },
+  "packageManager": "yarn@4.19.0"
 }
