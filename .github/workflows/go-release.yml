@@ -1,0 +1,115 @@
+name: Go release
+
+# Publishes the Go action as a consumable ref: a commit with the root layout
+# the runner expects (action.yml, invoke-binary.js, bin/*) tagged <version>.
+# It appends to the linear `release/go` branch and never touches `3.x`/master,
+# so the existing JavaScript/Docker action stays untouched until cutover.
+
+permissions: {}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish, without leading v (e.g. 3.1.0-rc1)'
+        required: true
+        type: string
+
+concurrency:
+  group: go-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Validate version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Invalid version '$VERSION'"; exit 1
+          fi
+        shell: bash
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go-port/go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Test
+        working-directory: go-port
+        run: |
+          go vet ./...
+          go test ./...
+      - name: Build all targets
+        working-directory: go-port
+        run: scripts/build.sh
+      - name: End-to-end test
+        working-directory: go-port
+        run: e2e/run.sh
+      - name: Stage release tree
+        working-directory: go-port
+        run: scripts/stage-release.sh "$RUNNER_TEMP/release-tree"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-tree
+          path: ${{ runner.temp }}/release-tree
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release   # add required reviewers to this environment to gate publishing
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+      SOURCE_SHA: ${{ github.sha }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-tree
+          path: tree
+      - name: Commit and tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --tags "https://github.com/$REPO" "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "::error::Tag $VERSION already exists; releases are immutable"; exit 1
+          fi
+
+          git init -q repo
+          cd repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Token goes through a one-shot header, never into the remote URL or .git/config.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git_remote() { git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" "$@"; }
+          git remote add origin "https://github.com/$REPO"
+
+          # Continue the linear release history if it exists, otherwise start it.
+          if git_remote fetch -q --depth=1 origin release/go 2>/dev/null; then
+            git checkout -q -b release/go FETCH_HEAD
+          else
+            git checkout -q --orphan release/go
+          fi
+
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a ../tree/. .
+          chmod +x bin/*-linux-* bin/*-darwin-*
+          git add -A
+          git commit -q -m "Release $VERSION" -m "Built from ${REPO}@${SOURCE_SHA}"
+
+          git tag "$VERSION"
+          git_remote push origin release/go "refs/tags/$VERSION"
+          echo "Published $REPO@$VERSION ($(git rev-parse HEAD))" | tee -a "$GITHUB_STEP_SUMMARY"
