@@ -23,7 +23,7 @@ func Run(log Logger, cfg Config, ev Event) error {
 	log.Infof("Event name: %s", ev.Name)
 
 	if ev.Name != "pull_request" {
-		log.Errorf("Invalid event: %s, it should be use on pull_request", ev.Name)
+		log.Errorf("Invalid event: %s, it should be used on pull_request", ev.Name)
 		return ErrFailed
 	}
 

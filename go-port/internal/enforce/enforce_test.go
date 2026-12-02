@@ -95,7 +95,7 @@ func TestRun(t *testing.T) {
 		{
 			name:   "wrong event",
 			event:  Event{Name: "push"},
-			errors: []string{"Invalid event: push, it should be use on pull_request"},
+			errors: []string{"Invalid event: push, it should be used on pull_request"},
 		},
 	}
 
