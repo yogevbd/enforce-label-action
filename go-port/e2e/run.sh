@@ -16,7 +16,8 @@ expect() {
   echo "{\"pull_request\":{\"labels\":$labels}}" > "$WORK/event.json"
 
   local out code
-  out="$(env -i PATH="$PATH" SystemRoot="${SystemRoot:-}" \
+  # Keep the parent environment: node on Windows aborts if SystemRoot & co. are missing.
+  out="$(env \
     GITHUB_EVENT_NAME="$event" GITHUB_EVENT_PATH="$WORK/event.json" \
     "$@" node invoke-binary.js 2>&1)"
   code=$?
