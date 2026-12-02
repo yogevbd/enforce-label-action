@@ -12,7 +12,7 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-    - uses: yogevbd/enforce-label-action@a3c219da6b8fa73f6ba62b68ff09c469b3a1c024 # master
+    - uses: pieterocp/enforce-label-action@3.x
       with:
         REQUIRED_LABELS_ANY: "bug,enhancement,skip-changelog"
         BANNED_LABELS: "banned"
