@@ -1,0 +1,3 @@
+# Allowlist: the image only needs the bundled action
+*
+!dist
