@@ -12,6 +12,7 @@
 /.yarnrc.yml         export-ignore
 /__mocks__           export-ignore
 /babel.config.js     export-ignore
+/e2e                 export-ignore
 /jest.config.js      export-ignore
 /package.json        export-ignore
 /src                 export-ignore
