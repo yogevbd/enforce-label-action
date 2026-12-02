@@ -52,3 +52,5 @@ jobs:
             echo "Detected uncommitted changes after build. See diff above."
             exit 1
           fi
+      - name: End-to-end test the Docker action
+        run: e2e/run.sh
