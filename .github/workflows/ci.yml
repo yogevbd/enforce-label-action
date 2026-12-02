@@ -20,15 +20,15 @@ jobs:
         with:
           persist-credentials: false
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
       - name: Enable Corepack
         run: |
           corepack enable
-          corepack prepare yarn@4.15.0 --activate
+          corepack prepare yarn@4.19.0 --activate
       - name: Cache Yarn dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .yarn/cache
@@ -46,8 +46,11 @@ jobs:
         run: yarn buildForAction
       - name: Check if dist output is up to date with sources files
         run: |
-          if [ "$(git diff --ignore-space-at-eol dist/ | wc -l)" -gt "0" ]; then
-            echo "Detected uncommitted changes after build.  See status below:"
-            git diff
+          # -N makes files newly emitted by the build show up in the diff
+          git add -N dist/
+          if ! git diff --ignore-space-at-eol --exit-code dist/; then
+            echo "Detected uncommitted changes after build. See diff above."
             exit 1
           fi
+      - name: End-to-end test the Docker action
+        run: e2e/run.sh
