@@ -46,8 +46,9 @@ jobs:
         run: yarn buildForAction
       - name: Check if dist output is up to date with sources files
         run: |
-          if [ "$(git diff --ignore-space-at-eol dist/ | wc -l)" -gt "0" ]; then
-            echo "Detected uncommitted changes after build.  See status below:"
-            git diff
+          # -N makes files newly emitted by the build show up in the diff
+          git add -N dist/
+          if ! git diff --ignore-space-at-eol --exit-code dist/; then
+            echo "Detected uncommitted changes after build. See diff above."
             exit 1
           fi
