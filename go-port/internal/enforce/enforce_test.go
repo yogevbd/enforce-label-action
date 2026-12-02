@@ -105,7 +105,9 @@ func TestRun(t *testing.T) {
 			err := Run(a, NewConfig(a), tc.event)
 
 			var got []string
-			for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+			for _, line := range strings.Split(buf.String(), "\n") {
+				// go-githubactions writes \r\n on Windows.
+				line = strings.TrimRight(line, "\r")
 				if msg, ok := strings.CutPrefix(line, "::error::"); ok {
 					got = append(got, msg)
 				}
