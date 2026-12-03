@@ -18,6 +18,8 @@ jobs:
   consume:
     name: consume (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # Runs finish well within this; fail fast instead of hanging on a slow runner.
+    timeout-minutes: 5
     permissions:
       pull-requests: read
     strategy:
