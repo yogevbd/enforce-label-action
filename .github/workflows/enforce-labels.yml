@@ -12,7 +12,7 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-    - uses: pieterocp/enforce-label-action@3.x
+    - uses: pieterocp/enforce-label-action@master
       with:
         REQUIRED_LABELS_ANY: "bug,enhancement,skip-changelog"
         BANNED_LABELS: "banned"
