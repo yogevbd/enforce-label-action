@@ -71,9 +71,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release   # add required reviewers to this environment to gate publishing
-    # Pushes the release commit and tag
     permissions:
-      contents: write
+      contents: write # push the release commit and tag
     env:
       VERSION: ${{ inputs.version }}
       SOURCE_SHA: ${{ github.sha }}

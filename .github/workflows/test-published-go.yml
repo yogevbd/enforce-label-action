@@ -24,9 +24,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     # Runs finish well within this; fail fast instead of hanging on a slow runner.
     timeout-minutes: 5
-    # Needed by the consumed action to read the PR's labels
     permissions:
-      pull-requests: read
+      pull-requests: read # the consumed action reads the PR's labels
     strategy:
       fail-fast: false
       matrix:

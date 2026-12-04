@@ -15,9 +15,8 @@ jobs:
     name: enforce-label
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Needed to read the PR's labels
     permissions:
-      pull-requests: read
+      pull-requests: read # read the PR's labels
     steps:
     - uses: pieterocp/enforce-label-action@master
       with:

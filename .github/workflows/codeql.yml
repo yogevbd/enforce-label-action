@@ -19,11 +19,10 @@ jobs:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # security-events: upload results; contents: checkout; actions: read workflow run metadata
     permissions:
-      security-events: write
-      contents: read
-      actions: read
+      security-events: write # upload CodeQL results
+      contents: read # checkout
+      actions: read # read workflow run metadata
     strategy:
       fail-fast: false
       matrix:
