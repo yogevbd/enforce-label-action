@@ -10,11 +10,16 @@ on:
   schedule:
     - cron: '33 7 3 * *'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # security-events: upload results; contents: checkout; actions: read workflow run metadata
     permissions:
       security-events: write
       contents: read
@@ -36,7 +41,7 @@ jobs:
         with:
           go-version-file: go-port/go.mod
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@bf58c2ac1f8060aa73f1225f461c80391348076a # v4
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
@@ -45,6 +50,6 @@ jobs:
         working-directory: go-port
         run: go build ./...
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@bf58c2ac1f8060aa73f1225f461c80391348076a # v4
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}

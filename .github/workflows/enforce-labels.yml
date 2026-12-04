@@ -6,10 +6,16 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   enforce-label:
+    name: enforce-label
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Needed to read the PR's labels
     permissions:
       pull-requests: read
     steps:

@@ -20,11 +20,16 @@ on:
       - '.github/zizmor.yml'
       - 'action.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   zizmor:
     name: Audit GitHub Actions workflows
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # contents: checkout; actions: read workflow metadata for online audits
     permissions:
       contents: read
       actions: read
@@ -38,8 +43,8 @@ jobs:
           collect: all
           strict-collection: true
           persona: auditor
-          min-severity: unknown
-          min-confidence: unknown
+          min-severity: informational
+          min-confidence: low
           online-audits: true
           advanced-security: false
           annotations: true

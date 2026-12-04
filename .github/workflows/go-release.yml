@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   build:
+    name: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -65,10 +66,12 @@ jobs:
           retention-days: 7
 
   publish:
+    name: publish
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release   # add required reviewers to this environment to gate publishing
+    # Pushes the release commit and tag
     permissions:
       contents: write
     env:

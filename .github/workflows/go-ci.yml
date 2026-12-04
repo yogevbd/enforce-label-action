@@ -15,6 +15,10 @@ defaults:
     shell: bash
     working-directory: go-port
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Unit tests, build and e2e on every OS/arch the action ships binaries for.
   test:
@@ -51,6 +55,7 @@ jobs:
         run: e2e/run.sh
 
   lint:
+    name: lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
