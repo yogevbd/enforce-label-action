@@ -5,8 +5,20 @@ permissions: {}
 on:
   push:
     branches: [main, master]
+    paths:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/dependabot.yml'
+      - '.github/zizmor.yml'
+      - 'action.yml'
   pull_request:
     branches: [main, master]
+    paths:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/dependabot.yml'
+      - '.github/zizmor.yml'
+      - 'action.yml'
 
 jobs:
   zizmor:
