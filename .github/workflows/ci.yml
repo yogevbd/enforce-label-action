@@ -1,0 +1,62 @@
+name: Continuous Integration
+
+permissions: {}
+
+on:
+  push:
+    branches: [main, master, '[0-9]+.x']
+  pull_request:
+    branches: [main, master, '[0-9]+.x']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node-version: [ 26.14.0 ]
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Enable Corepack
+        run: |
+          corepack enable
+          corepack prepare yarn@4.19.0 --activate
+      - name: Cache Yarn dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .yarn/cache
+            node_modules
+          key: ${{ runner.os }}-yarn-${{ hashFiles('yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-yarn-
+      - name: Install dependencies
+        run: yarn install --immutable
+      - name: Lint the files
+        run: yarn lintCi
+      - name: Run unit tests with jest
+        run: yarn test
+      - name: Build files in js single file
+        run: yarn buildForAction
+      - name: Check if dist output is up to date with sources files
+        run: |
+          # -N makes files newly emitted by the build show up in the diff
+          git add -N dist/
+          if ! git diff --ignore-space-at-eol --exit-code dist/; then
+            echo "Detected uncommitted changes after build. See diff above."
+            exit 1
+          fi
+      - name: End-to-end test the Docker action
+        run: e2e/run.sh

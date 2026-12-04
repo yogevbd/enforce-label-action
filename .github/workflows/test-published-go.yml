@@ -1,0 +1,92 @@
+name: Test published Go action
+
+# Consumes the published action exactly as an outside user would
+# (`uses: owner/repo@ref`) on every OS/arch, and proves the ref is the Go
+# port (node shim + binaries) and not the JavaScript/Docker action.
+
+permissions: {}
+
+on:
+  pull_request:
+    paths: ['.github/workflows/test-published-go.yml']
+  workflow_dispatch:
+
+env:
+  ACTION_REF: 4.0.0-rc1
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  consume:
+    name: consume (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # Runs finish well within this; fail fast instead of hanging on a slow runner.
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read # the consumed action reads the PR's labels
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-15-intel
+          - macos-latest
+          - windows-latest
+          - windows-11-arm
+    steps:
+      - name: Should pass (banned label is absent)
+        id: ok
+        uses: pieterocp/enforce-label-action@4.0.0-rc1
+        with:
+          BANNED_LABELS: "label-nobody-uses"
+
+      - name: Should fail (required label is missing)
+        id: bad
+        continue-on-error: true
+        uses: pieterocp/enforce-label-action@4.0.0-rc1
+        with:
+          REQUIRED_LABELS_ALL: "label-nobody-uses"
+          REQUIRED_LABELS_ALL_DESCRIPTION: "expected failure from the Go action test"
+
+      - name: Assert outcomes
+        shell: bash
+        env:
+          OK: ${{ steps.ok.outcome }}
+          BAD: ${{ steps.bad.outcome }}
+        run: |
+          echo "pass-case=$OK fail-case=$BAD"
+          [ "$OK" = success ] || { echo "::error::passing case did not succeed"; exit 1; }
+          [ "$BAD" = failure ] || { echo "::error::failing case did not fail"; exit 1; }
+
+      - name: Assert the downloaded action is the Go port
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_WORKSPACE/../_actions/pieterocp/enforce-label-action/$ACTION_REF"
+          echo "action dir: $dir"; ls -la "$dir" "$dir/bin"
+
+          # Go port markers present
+          [ -f "$dir/invoke-binary.js" ] || { echo "::error::no invoke-binary.js"; exit 1; }
+          ls "$dir"/bin/enforce-label-* >/dev/null
+          grep -q "node24" "$dir/action.yml" || { echo "::error::action.yml is not node24"; exit 1; }
+
+          # JavaScript/Docker markers absent
+          for f in Dockerfile dist src package.json; do
+            [ ! -e "$dir/$f" ] || { echo "::error::unexpected $f: this is the JS/Docker action"; exit 1; }
+          done
+
+          # The binary for this machine is a Go executable that carries its module path
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-X64) bin=linux-amd64 ;; Linux-ARM64) bin=linux-arm64 ;;
+            macOS-X64) bin=darwin-amd64 ;; macOS-ARM64) bin=darwin-arm64 ;;
+            Windows-X64) bin=windows-amd64.exe ;; Windows-ARM64) bin=windows-arm64.exe ;;
+            *) echo "::error::unknown runner $RUNNER_OS-$RUNNER_ARCH"; exit 1 ;;
+          esac
+          grep -aq "github.com/pieterocp/enforce-label-action/internal/enforce" "$dir/bin/enforce-label-$bin" \
+            || { echo "::error::binary lacks Go module path"; exit 1; }
+          grep -aq "Go buildinf:" "$dir/bin/enforce-label-$bin" \
+            || { echo "::error::binary is not a Go build"; exit 1; }
+          echo "OK: $ACTION_REF on $RUNNER_OS/$RUNNER_ARCH is the Go port ($bin)"

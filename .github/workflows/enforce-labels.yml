@@ -3,11 +3,22 @@ name: Enforce PR labels
 on:
   pull_request:
     types: [labeled, unlabeled, opened, edited, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   enforce-label:
+    name: enforce-label
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pull-requests: read # read the PR's labels
     steps:
-    - uses: yogevbd/enforce-label-action@master
+    - uses: pieterocp/enforce-label-action@master
       with:
         REQUIRED_LABELS_ANY: "bug,enhancement,skip-changelog"
         BANNED_LABELS: "banned"
