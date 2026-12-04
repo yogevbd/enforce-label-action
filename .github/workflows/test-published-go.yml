@@ -14,6 +14,10 @@ on:
 env:
   ACTION_REF: 4.0.0-rc1
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   consume:
     name: consume (${{ matrix.os }})
@@ -21,7 +25,7 @@ jobs:
     # Runs finish well within this; fail fast instead of hanging on a slow runner.
     timeout-minutes: 5
     permissions:
-      pull-requests: read
+      pull-requests: read # the consumed action reads the PR's labels
     strategy:
       fail-fast: false
       matrix:
